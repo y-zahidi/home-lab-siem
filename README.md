@@ -1,16 +1,12 @@
-[![home-lab-siem — controlled adversary validation to detection proof](assets/siem-validation-hero.png)](docs/detections.md)
-
-# home-lab-siem
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/zellige/banner-mobile-dark.svg"><source media="(max-width: 600px)" srcset="assets/zellige/banner-mobile-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/zellige/banner-dark.svg"><img src="assets/zellige/banner-light.svg" width="100%" alt="home-lab-siem. A personal SIEM lab: five custom Wazuh rules, each with a triage playbook. Wazuh, Suricata, Docker."></picture>
 
 **Detection engineering · Wazuh · Suricata · Sysmon · MITRE ATT&CK · authorized attack validation**
 
-A reproducible SOC-grade lab where defensive telemetry is built, controlled adversary behavior is emulated, detections are validated, and the response path is improved through repeatable evidence.
+A personal lab where defensive telemetry is built, controlled adversary behavior is emulated, detections are validated, and the response path is improved through repeatable evidence.
 
 > **Portfolio showcase:** This repository documents the architecture, selected configurations, detection logic, validation approach, and screenshots for a private personal lab. It intentionally excludes secrets, personal environment details, and material that should not be public.
 
 [Detection dossier](docs/detections.md) · [Hardening notes](docs/HARDENING.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
-
----
 
 ## The validation loop
 
@@ -25,8 +21,6 @@ The project is not a dashboard demonstration. It is a working learning environme
 ![Detection validation flow: authorized scenario, observable behavior, telemetry, detection context, analyst decision, and improvement](docs/diagrams/detection-validation-flow.png)
 
 The diagram is the project’s operating model. It begins with an authorized scenario, requires observable evidence, and ends only after the detection or control has been improved and tested again.
-
----
 
 ## Lab architecture
 
@@ -45,8 +39,6 @@ Suricata EVE ───┘          └─> custom decoders, rules, MITRE mapping
 | Threat intelligence | Integration design notes for MISP, VirusTotal, and perimeter devices. |
 | Validation | Controlled atomic-test walkthrough and documented attack-to-detection scenarios. |
 
----
-
 ## Detection evidence
 
 Every included rule is mapped to a relevant ATT&CK technique and should be read together with its log source, expected outcome, and triage context in the [detection dossier](docs/detections.md).
@@ -61,8 +53,6 @@ Every included rule is mapped to a relevant ATT&CK technique and should be read 
 
 > **Validation principle:** A detection is not complete because it exists in a rule file. It is complete only when it has an observable test path, useful triage guidance, and a documented false-positive story.
 
----
-
 ## Screenshots from the lab
 
 | Entry and posture | ATT&CK and detection context |
@@ -73,8 +63,6 @@ Every included rule is mapped to a relevant ATT&CK technique and should be read 
 
 These visuals are evidence of the lab’s defensive interface; they are not a substitute for the documented detection logic and controlled validation approach.
 
----
-
 ## What is public—and what remains private
 
 | Public showcase material | Private or omitted material |
@@ -82,8 +70,6 @@ These visuals are evidence of the lab’s defensive interface; they are not a su
 | Architecture, selected configurations, custom detection examples, screenshots, and hardening guidance | Personal addresses, credentials, sensitive dashboards, full environment inventory, and any third-party material |
 | Controlled-validation approach and ATT&CK mappings | Operational details that would reduce the safety of the lab or be unsuitable for public release |
 | Reproducible design concepts | Any employment or internship-confidential implementation details |
-
----
 
 ## Explore the repository
 
@@ -95,15 +81,11 @@ These visuals are evidence of the lab’s defensive interface; they are not a su
 | [`config/suricata/suricata.yaml`](config/suricata/suricata.yaml) | Network-telemetry configuration context. |
 | [`config/wazuh/rules/local_rules.xml`](config/wazuh/rules/local_rules.xml) | The public custom-rule examples. |
 
----
-
 ## Responsible use
 
 > **Responsible use:** All attack-validation work is limited to owned labs, cyber ranges, CTFs, or explicitly authorized environments. The objective is to improve defensive visibility, detections, and incident response—not to target third-party systems.
 
 Security concerns can be reported through the repository’s [security policy](SECURITY.md). Contributions are welcome through the [contribution guide](CONTRIBUTING.md).
-
----
 
 ## Roadmap
 
@@ -111,7 +93,8 @@ Security concerns can be reported through the repository’s [security policy](S
 - [x] MITRE-mapped detection examples and controlled validation material.
 - [ ] Add a compact technique → telemetry → rule → outcome validation matrix.
 - [ ] Publish further redacted examples of tuning decisions and false-positive reduction.
-- [ ] Add CI checks for rule XML and Markdown/reference quality.
+- [x] Automatic syntax check on the rule XML and the Compose file.
+- [ ] Automatic test of each rule against sample events.
 - [ ] Expand controlled endpoint-validation documentation.
 
 ## Author
@@ -119,3 +102,7 @@ Security concerns can be reported through the repository’s [security policy](S
 **Yassir Zahidi** — Adversary-informed security builder focused on detection engineering, cyberdeception, DFIR, and authorized security testing.
 
 [Portfolio](https://y-zahidi.github.io) · [LinkedIn](https://www.linkedin.com/in/yassir-zahidi/) · [GitHub](https://github.com/y-zahidi)
+
+---
+
+<sub>**More security work:** [DECEPTR-UNIFIED](https://github.com/y-zahidi/DECEPTR-UNIFIED) · [plsql-siem-database](https://github.com/y-zahidi/plsql-siem-database) · [ctf-writeups](https://github.com/y-zahidi/ctf-writeups) · [pentest-cheatsheet](https://github.com/y-zahidi/pentest-cheatsheet) · [everything else](https://github.com/y-zahidi)</sub>
