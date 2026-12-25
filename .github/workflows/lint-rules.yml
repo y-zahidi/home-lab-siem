@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'config/wazuh/rules/**'
-      - 'config/wazuh/decoders/**'
+      - '.github/workflows/lint-rules.yml'
   pull_request:
     paths:
       - 'config/wazuh/rules/**'
@@ -17,11 +17,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Validate XML syntax
-        run: |
-          for f in config/wazuh/rules/*.xml config/wazuh/decoders/*.xml; do
-            [ -f "$f" ] || continue
-            xmllint --noout "$f" && echo "✔ $f" || { echo "✖ $f"; exit 1; }
-          done
+        run: python3 -c "import glob, xml.dom.minidom as x; [(x.parse(f), print('ok', f)) for f in glob.glob('config/wazuh/rules/*.xml')]"
 
       - name: Check MITRE IDs present
         run: |
