@@ -1,0 +1,2 @@
+# One source opening 100 or more connections to the lab within 10 seconds.
+alert tcp any any -> $HOME_NET any (msg:"LAB SCAN possible port scan"; flags:S,CE; flow:stateless; threshold:type both, track by_src, count 100, seconds 10; classtype:attempted-recon; sid:1000001; rev:1;)

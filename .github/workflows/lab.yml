@@ -1,0 +1,74 @@
+name: Lab test
+
+on:
+  push:
+    paths: ['docker-compose.yml', 'generate-indexer-certs.yml', 'config/**', 'scripts/**', 'tests/**', '.github/workflows/lab.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SURICATA_IFACE: docker0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the lab
+        run: |
+          sudo sysctl -w vm.max_map_count=262144
+          ./scripts/generate-certs.sh
+          docker compose up -d --quiet-pull
+
+      - name: Wait for the manager, indexer and dashboard
+        run: |
+          wait_for() {
+            for _ in $(seq 60); do
+              if eval "$2" >/dev/null 2>&1; then echo "ready: $1"; return; fi
+              sleep 5
+            done
+            echo "not ready: $1"; return 1
+          }
+          wait_for indexer 'curl -skf -u admin:SecretPassword https://localhost:9200/_cluster/health'
+          wait_for manager 'docker compose exec -T wazuh.manager test -S /var/ossec/queue/sockets/queue'
+          wait_for monitoring 'docker compose exec -T wazuh.manager grep -q "File integrity monitoring scan ended" /var/ossec/logs/ossec.log'
+          wait_for dashboard 'curl -skf https://localhost/app/login'
+
+      - name: Suricata configuration is valid
+        run: docker compose exec -T suricata suricata -T -c /lab/suricata.yaml
+
+      - name: Test the rules
+        run: docker compose exec -T wazuh.manager /var/ossec/framework/python/bin/python3 - < tests/test_rules.py
+
+      - name: Real port scan of this runner, from network to alert
+        run: |
+          sudo apt-get install -yqq nmap >/dev/null
+          docker run --rm -d --name scanned --entrypoint sleep jasonish/suricata:7.0 300
+          target=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' scanned)
+          nmap -Pn -p 20000-20300 "$target" | tail -3
+          for _ in $(seq 20); do
+            if docker compose exec -T wazuh.manager grep '"id":"100102"' /var/ossec/logs/alerts/alerts.json | grep -m1 'LAB SCAN'; then exit 0; fi
+            sleep 2
+          done
+          echo "no alert"; exit 1
+
+      - name: Alerts reach the indexer
+        run: |
+          for _ in $(seq 24); do
+            n=$(curl -sk -u admin:SecretPassword 'https://localhost:9200/wazuh-alerts-*/_count?q=rule.id:100104' | jq -r '.count // 0')
+            if [ "$n" -gt 0 ]; then echo "found in the indexer"; exit 0; fi
+            sleep 5
+          done
+          echo "alert not indexed"; exit 1
+
+      - name: Logs if something failed
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 40
+          docker compose exec -T wazuh.manager grep -iE 'error|warn|critical|real-time' /var/ossec/logs/ossec.log | tail -40
+          docker compose exec -T suricata sh -c 'ls -la /var/log/suricata; tail -c 1500 /var/log/suricata/eve.json'

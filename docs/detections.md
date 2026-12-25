@@ -12,7 +12,7 @@ Each rule shipped in [`config/wazuh/rules/local_rules.xml`](../config/wazuh/rule
 
 ## 100100 — SSH brute-force (T1110.001)
 
-**What triggers it.** Five or more failed SSH logins from the same source IP within 60 seconds. Underlying decoder is the standard `sshd` decoder (`5712`).
+**What triggers it.** Five or more failed SSH logins from the same source IP within 60 seconds. It counts Wazuh's own alerts for unknown usernames (`5710`). Its companion rule `100105` does the same for existing accounts (`5760`), and this playbook covers both.
 
 **Sample log line:**
 ```
@@ -33,26 +33,27 @@ Failed password for invalid user admin from 203.0.113.42 port 51234 ssh2
 - An automated backup script with stale credentials.
 - Internal CI/CD jobs that hit a misconfigured SSH key.
 
-**Tuning tip.** Whitelist your `nagios`/`zabbix`/CI source IPs in `local_rules.xml` with an `if_matched_sid` exclusion — don't blanket-disable rule 5712.
+**Tuning tip.** Whitelist your `nagios`/`zabbix`/CI source IPs in `local_rules.xml` with an `<srcip negate="yes">` condition — don't blanket-disable the rule.
 
 ---
 
 ## 100101 — Suspicious PowerShell (T1059.001)
 
-**What triggers it.** Sysmon Event ID 4104 (PowerShell script-block logging) where the command line contains one of:
-- `-EncodedCommand` / `-enc` (base64-encoded payload)
-- `IEX (` (Invoke-Expression — the offensive PowerShell idiom)
+**What triggers it.** Windows PowerShell event 4104 (script-block logging, which must be enabled) where the script contains one of:
+- `IEX` or `Invoke-Expression` (runs text as code)
 - `DownloadString` (in-memory download + execute)
 - `Invoke-Mimikatz`
 - `FromBase64String`
 
-**Sample log line:**
+**Sample script block:**
 ```
-powershell.exe -nop -w hidden -enc JABjAGwAaQBlAG4AdAA9AE4AZQB3...
+[Convert]::FromBase64String('aGVsbG8=')
 ```
 
+Script-block logging records the script after PowerShell decodes it, so a script started with `-EncodedCommand` is still checked in readable form.
+
 **Triage.**
-1. Decode the `-enc` payload (`echo "<b64>" | base64 -d`). If the decoded script connects to an external IP or downloads a file → live incident.
+1. Read the full script block, and decode any Base64 inside it. If the script connects to an external IP or downloads a file → live incident.
 2. Check the parent process. PowerShell spawned from `winword.exe` or `excel.exe` = phishing macro execution (T1566.001).
 3. Check the user. Was it run by a service account that shouldn't be using PowerShell? Strong signal.
 
@@ -63,13 +64,13 @@ powershell.exe -nop -w hidden -enc JABjAGwAaQBlAG4AdAA9AE4AZQB3...
 - Legitimate PSRemoting jobs from ops engineers (whitelist their workstations).
 - Some EDR/AV products that legitimately use encoded PowerShell internally.
 
-**Tuning tip.** Pair this rule with rule `100101-resp` that triggers Wazuh Active Response to *kill* the PowerShell process when it matches AND the parent is an Office app. Test this in audit-only mode first.
+**Tuning tip.** A next step would be a Wazuh Active Response that *kills* the PowerShell process when this rule matches and the parent is an Office app. Test this in audit-only mode first.
 
 ---
 
 ## 100102 — Port scan from a single source (T1046)
 
-**What triggers it.** A Suricata `SCAN nmap` signature firing in the EVE JSON output, ingested by Wazuh through syslog.
+**What triggers it.** A Suricata scan signature in the EVE JSON log, which the Wazuh manager reads directly. It covers the ET Open Nmap signatures and this lab's own signature in [`local.rules`](../config/suricata/local.rules): 100 or more connections from one source in 10 seconds.
 
 **Sample log line:**
 ```
@@ -156,8 +157,8 @@ File '/var/www/html/uploads/img_4827.php' added
 
 1. Edit `config/wazuh/rules/local_rules.xml` — pick a rule ID in the `100xxx` range.
 2. Tag it with the right MITRE technique (`<mitre><id>Txxxx</id></mitre>`).
-3. Restart the manager: `docker compose restart wazuh.manager`.
-4. Generate the matching event (or use Atomic Red Team).
+3. Restart the manager to load it: `docker compose restart wazuh.manager`.
+4. Add a case that must fire and one that must stay quiet to [`tests/test_rules.py`](../tests/test_rules.py), then run it.
 5. Verify the alert fires in the dashboard (Wazuh → Modules → Security events).
 6. Document the playbook entry here.
 

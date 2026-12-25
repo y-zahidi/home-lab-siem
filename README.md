@@ -6,7 +6,9 @@ A personal lab where defensive telemetry is built, controlled adversary behavior
 
 > **Portfolio showcase:** This repository documents the architecture, selected configurations, detection logic, validation approach, and screenshots for a private personal lab. It intentionally excludes secrets, personal environment details, and material that should not be public.
 
-[Detection dossier](docs/detections.md) · [Hardening notes](docs/HARDENING.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[![Lab test](https://github.com/y-zahidi/home-lab-siem/actions/workflows/lab.yml/badge.svg)](https://github.com/y-zahidi/home-lab-siem/actions/workflows/lab.yml)
+
+[Run it](#run-it) · [Detection dossier](docs/detections.md) · [Hardening notes](docs/HARDENING.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## The validation loop
 
@@ -21,6 +23,37 @@ The project is not a dashboard demonstration. It is a working learning environme
 ![Detection validation flow: authorized scenario, observable behavior, telemetry, detection context, analyst decision, and improvement](docs/diagrams/detection-validation-flow.png)
 
 The diagram is the project’s operating model. It begins with an authorized scenario, requires observable evidence, and ends only after the detection or control has been improved and tested again.
+
+## Run it
+
+You need Linux (or WSL 2) with Docker Compose, about 6 GB of free memory, and 10 GB of disk.
+
+```bash
+git clone https://github.com/y-zahidi/home-lab-siem.git
+cd home-lab-siem
+sudo sysctl -w vm.max_map_count=262144
+./scripts/generate-certs.sh
+SURICATA_IFACE=eth0 docker compose up -d
+```
+
+Replace `eth0` with your network interface (`ip link` lists them). After a few minutes, open `https://localhost` and sign in with `admin` / `SecretPassword`. These are Wazuh's public default passwords: [change them](docs/HARDENING.md) before anyone else can reach the lab.
+
+Optional, for the full ET Open signatures:
+
+```bash
+docker compose exec suricata suricata-update
+docker compose restart suricata
+```
+
+### Check the rules
+
+```bash
+docker compose exec -T wazuh.manager /var/ossec/framework/python/bin/python3 - < tests/test_rules.py
+```
+
+Each rule is tested twice: it must fire on a suspicious event and stay quiet on a normal one. GitHub runs the same test whenever the lab changes. It also starts the whole stack, scans a test container with Nmap, and checks that the alert appears.
+
+The PowerShell test uses a simulated Windows event, because the public lab has no Windows machine.
 
 ## Lab architecture
 
@@ -46,6 +79,7 @@ Every included rule is mapped to a relevant ATT&CK technique and should be read 
 | Rule ID | Defensive question | ATT&CK context |
 |---:|:--|:--|
 | `100100` | Can repeated SSH authentication failures be detected as a brute-force pattern? | `T1110.001` |
+| `100105` | Is the same pattern caught when the account really exists? | `T1110.001` |
 | `100101` | Can suspicious PowerShell behavior be distinguished for investigation? | `T1059.001` |
 | `100102` | Can a concentrated network scan be identified from Suricata evidence? | `T1046` |
 | `100103` | Can sensitive operating-system paths be monitored for integrity violations? | `T1565.001` |
@@ -79,7 +113,9 @@ These visuals are evidence of the lab’s defensive interface; they are not a su
 | [`docs/HARDENING.md`](docs/HARDENING.md) | Practical security and operational hardening decisions. |
 | [`docker-compose.yml`](docker-compose.yml) | Public single-node stack composition and component relationships. |
 | [`config/suricata/suricata.yaml`](config/suricata/suricata.yaml) | Network-telemetry configuration context. |
-| [`config/wazuh/rules/local_rules.xml`](config/wazuh/rules/local_rules.xml) | The public custom-rule examples. |
+| [`config/wazuh/rules/local_rules.xml`](config/wazuh/rules/local_rules.xml) | Five detections. SSH brute force uses two rules. |
+| [`tests/test_rules.py`](tests/test_rules.py) | The test for each rule. |
+| [`config/NOTICE.md`](config/NOTICE.md) | Which files come from Wazuh, and their license. |
 
 ## Responsible use
 
@@ -94,7 +130,7 @@ Security concerns can be reported through the repository’s [security policy](S
 - [ ] Add a compact technique → telemetry → rule → outcome validation matrix.
 - [ ] Publish further redacted examples of tuning decisions and false-positive reduction.
 - [x] Automatic syntax check on the rule XML and the Compose file.
-- [ ] Automatic test of each rule against sample events.
+- [x] Automatic test of each rule, on every change to the lab.
 - [ ] Expand controlled endpoint-validation documentation.
 
 ## Author

@@ -5,7 +5,7 @@ The default `docker-compose.yml` is set up for **easy local exploration**, not p
 ## Critical (do these before exposing the dashboard)
 
 - [ ] **Change all default passwords.**
-  Edit `docker-compose.yml`:
+  Edit `docker-compose.yml`, plus `config/wazuh_dashboard/wazuh.yml` for the API password and the hashes in `config/wazuh_indexer/internal_users.yml`:
   - `INDEXER_PASSWORD: SecretPassword`
   - `API_PASSWORD: MyS3cr37P450r.*-`
   - `DASHBOARD_PASSWORD: kibanaserver`
@@ -21,7 +21,7 @@ The default `docker-compose.yml` is set up for **easy local exploration**, not p
   - Optional: SSO (OIDC) integration so you don't manage local users
 
 - [ ] **Restrict the management ports.**
-  Ports 1514, 1515, 55000, 9200 should *never* be reachable from the internet. Bind them to internal interfaces only.
+  Ports 55000 and 9200 are already limited to the lab machine. Ports 1514 and 1515 accept agents from the network and should *never* be reachable from the internet.
 
 ## Strongly recommended
 

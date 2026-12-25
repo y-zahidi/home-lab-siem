@@ -1,65 +1,67 @@
 %YAML 1.1
 ---
-# Minimal Suricata config tuned for the home-lab-siem stack.
-# Only the parts you actually need to change are kept here;
-# everything else inherits the upstream default.
+# Suricata configuration for home-lab-siem.
+# Events go to eve.json, which the Wazuh manager reads through a shared volume.
 
 vars:
   address-groups:
     HOME_NET: "[10.0.0.0/8,172.16.0.0/12,192.168.0.0/16]"
     EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "$HOME_NET"
+    SMTP_SERVERS: "$HOME_NET"
+    SQL_SERVERS: "$HOME_NET"
+    DNS_SERVERS: "$HOME_NET"
+    TELNET_SERVERS: "$HOME_NET"
+    AIM_SERVERS: "$EXTERNAL_NET"
+    DC_SERVERS: "$HOME_NET"
+    DNP3_SERVER: "$HOME_NET"
+    DNP3_CLIENT: "$HOME_NET"
+    MODBUS_CLIENT: "$HOME_NET"
+    MODBUS_SERVER: "$HOME_NET"
+    ENIP_CLIENT: "$HOME_NET"
+    ENIP_SERVER: "$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "80"
+    SHELLCODE_PORTS: "!80"
+    ORACLE_PORTS: 1521
+    SSH_PORTS: 22
+    DNP3_PORTS: 20000
+    MODBUS_PORTS: 502
+    FILE_DATA_PORTS: "[$HTTP_PORTS,110,143]"
+    FTP_PORTS: 21
+    GENEVE_PORTS: 6081
+    VXLAN_PORTS: 4789
+    TEREDO_PORTS: 3544
 
-default-rule-path: /etc/suricata/rules
+default-log-dir: /var/log/suricata/
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+
+default-rule-path: /var/lib/suricata/rules
 rule-files:
-  - suricata.rules     # ET Open ruleset, downloaded by suricata-update
-  - local.rules        # your custom signatures
+  - suricata.rules                       # ET Open, after running suricata-update
+  - /lab/local.rules                     # this lab's own signature
 
-# Output: ship EVE JSON to /var/log/suricata, then forward via syslog
-# to the Wazuh manager (port 514/udp on the host).
 outputs:
   - eve-log:
       enabled: yes
       filetype: regular
-      filename: /var/log/suricata/eve.json
+      filename: eve.json
       types:
-        - alert:
-            payload: yes
-            payload-printable: yes
-            packet: yes
-            metadata: yes
-            http-body: yes
-            http-body-printable: yes
+        - alert
         - http:
             extended: yes
-        - dns:
-            query: yes
-            answer: yes
+        - dns
         - tls:
             extended: yes
         - ssh
-        - flow
-
-  - syslog:
-      enabled: yes
-      facility: local5
-      level: info
-      format: "[%i] <%d> -- "
-      identity: suricata
 
 af-packet:
-  - interface: eth0
-    threads: auto
+  - interface: default
     cluster-id: 99
     cluster-type: cluster_flow
     defrag: yes
-    use-mmap: yes
-
-# Detection engine — keep defaults but enable HTTP body inspection
-detect:
-  profile: medium
-  custom-values:
-    toclient-groups: 3
-    toserver-groups: 25
+    checksum-checks: no    # virtual interfaces often leave checksums unfinished
 
 app-layer:
   protocols:
@@ -67,6 +69,8 @@ app-layer:
       enabled: yes
     tls:
       enabled: yes
+      detection-ports:
+        dp: 443
     ssh:
       enabled: yes
     smtp:
@@ -74,5 +78,9 @@ app-layer:
     dns:
       tcp:
         enabled: yes
+        detection-ports:
+          dp: 53
       udp:
         enabled: yes
+        detection-ports:
+          dp: 53
